@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super Mario Platformer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="game-container" id="game">
+    <div class="hud">
+      <div class="hud-section">
+        <span class="hud-label">Score:</span>
+        <span id="scoreDisplay" class="hud-value">000000</span>
+      </div>
+      <div class="hud-section">
+        <span class="hud-label">Coins:</span>
+        <span id="coinsDisplay" class="hud-value">00</span>
+      </div>
+      <div class="hud-section">
+        <span class="hud-label">Lives:</span>
+        <span id="livesDisplay" class="hud-value">3</span>
+      </div>
+      <div class="hud-section">
+        <span class="hud-label">Power-Up:</span>
+        <span id="powerUpDisplay" class="hud-value">Normal</span>
+      </div>
+      <div class="hud-section">
+        <span id="levelName" class="hud-value" style="color: #ecf0f1;">Level 1: Grassland</span>
+      </div>
+    </div>
+    
+    <canvas id="gameCanvas" width="1200" height="600"></canvas>
+    
+    <div class="controls-info">
+      <div class="controls-row">
+        <div><kbd>←</kbd> <kbd>→</kbd> Move</div>
+        <div><kbd>Shift</kbd> or <kbd>X</kbd> Run</div>
+        <div><kbd>Space</kbd> or <kbd>Z</kbd> Jump (hold for higher)</div>
+      </div>
+      <div class="controls-row">
+        <div><kbd>A</kbd> or <kbd>C</kbd> Spin Jump</div>
+        <div><kbd>B</kbd> Grab/Throw (stunned enemy)</div>
+        <div><kbd>↓</kbd> + Run Slide</div>
+      </div>
+      <div class="controls-row">
+        <div><kbd>F</kbd> Fireball (with Fire Flower)</div>
+        <div>Wall Kick: Jump into wall + Jump again</div>
+      </div>
+    </div>
+    
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="game-over-overlay">
+      <div class="game-over-content">
+        <h2 id="gameOverMessage">Game Over!</h2>
+        <p id="finalScore">Score: 000000</p>
+        <button id="restartButton" class="restart-button">Play Again</button>
+      </div>
+    </div>
+    
+    <!-- Victory Overlay -->
+    <div id="victoryOverlay" class="game-over-overlay">
+      <div class="game-over-content victory-content">
+        <h2>🎉 Princess Rescued! 🎉</h2>
+        <p id="victoryScore">Final Score: 000000</p>
+        <p id="victoryCoins">Coins Collected: 00</p>
+        <button id="victoryRestartButton" class="restart-button">Play Again</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- CORS Error Detection - MUST BE FIRST SCRIPT -->
+  <script>
+    // Check if running from file:// protocol
+    if (window.location.protocol === 'file:') {
+      // Stop all execution and show error page
+      document.documentElement.innerHTML = `
+        <head>
+          <meta charset="UTF-8">
+          <title>CORS Error - Use HTTP Server</title>
+          <style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            body {
+              font-family: Arial, sans-serif;
+              background: #1a1a1a;
+              color: #fff;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              min-height: 100vh;
+              padding: 20px;
+              text-align: center;
+            }
+            h1 { color: #e74c3c; font-size: 2.5em; margin-bottom: 20px; }
+            .error-box {
+              background: #2c3e50;
+              padding: 30px;
+              border-radius: 10px;
+              max-width: 700px;
+              margin: 20px 0;
+            }
+            ol { text-align: left; font-size: 1.1em; line-height: 2; margin: 20px 0; }
+            li { margin-bottom: 15px; }
+            code {
+              background: #34495e;
+              padding: 5px 10px;
+              border-radius: 5px;
+              font-family: monospace;
+              display: inline-block;
+              margin-top: 5px;
+            }
+            .code-green {
+              background: #27ae60;
+              color: #fff;
+              font-weight: bold;
+            }
+            .current-url { color: #95a5a6; font-size: 0.9em; margin-top: 30px; }
+          </style>
+        </head>
+        <body>
+          <h1>⚠️ ERROR: CORS Policy</h1>
+          <p style="font-size: 1.3em; margin-bottom: 30px; max-width: 600px;">
+            You cannot open this game directly from the file system.<br>
+            ES6 modules require a web server due to browser security.
+          </p>
+          <div class="error-box">
+            <h2 style="color: #3498db; margin-bottom: 20px;">✅ Solution: Use HTTP Server</h2>
+            <ol>
+              <li>
+                <strong>Double-click <code>START_GAME.bat</code></strong> in this folder<br>
+                <small style="color: #95a5a6;">OR open PowerShell and run: <code>python -m http.server 8000</code></small>
+              </li>
+              <li>
+                <strong>Wait for:</strong> "Serving HTTP on :: port 8000..."
+              </li>
+              <li>
+                <strong>Open your browser</strong> and go to:<br>
+                <code class="code-green">http://localhost:8000</code>
+              </li>
+              <li>
+                <strong>Keep the server window open</strong> while playing
+              </li>
+            </ol>
+          </div>
+          <div class="current-url">
+            <p><strong>Current URL:</strong> <code>${window.location.href}</code></p>
+            <p><strong>Required URL:</strong> <code class="code-green">http://localhost:8000</code></p>
+          </div>
+        </body>
+      `;
+      // Prevent any other scripts from running
+      window.stop();
+    }
+  </script>
+  
+  <!-- Load game scripts only if using HTTP -->
+  <script>
+    if (window.location.protocol !== 'file:') {
+      // Load game module script normally
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = 'game.js';
+      script.onerror = function() {
+        console.error('Failed to load game.js. Make sure you are using http://localhost:8000');
+        document.body.innerHTML += '<div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:red;color:white;padding:20px;border-radius:10px;z-index:99999;"><h2>Error Loading Game</h2><p>Failed to load game.js</p><p>Make sure server is running at http://localhost:8000</p></div>';
+      };
+      document.head.appendChild(script);
+    }
+  </script>
+  
+  <script>
+    // Handle restart buttons (will attach after game loads)
+    document.addEventListener('DOMContentLoaded', function() {
+      // Wait a bit for game.js to load and define restartGame
+      setTimeout(function() {
+        const restartBtn = document.getElementById('restartButton');
+        const victoryBtn = document.getElementById('victoryRestartButton');
+        
+        if (restartBtn) {
+          restartBtn.addEventListener('click', function() {
+            if (typeof window.restartGame === 'function') {
+              window.restartGame();
+            } else {
+              console.warn('restartGame not yet defined');
+            }
+          });
+        }
+        
+        if (victoryBtn) {
+          victoryBtn.addEventListener('click', function() {
+            if (typeof window.restartGame === 'function') {
+              window.restartGame();
+            } else {
+              console.warn('restartGame not yet defined');
+            }
+          });
+        }
+        
+        // Prevent default spacebar behavior
+        window.addEventListener('keydown', function(e) {
+          if ((e.key === ' ' || e.key === 'Shift') && e.target === document.body) {
+            e.preventDefault();
+          }
+        });
+      }, 100);
+    });
+  </script>
+</body>
+</html>
